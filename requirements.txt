@@ -1,0 +1,11 @@
+anthropic>=0.40.0
+pandas>=2.0.0
+python-dotenv>=1.0.0
+pydantic>=2.0.0
+
+# Téléchargement dataset Kaggle
+kaggle>=1.6.0
+
+# Dev / exploration
+jupyter>=1.0.0
+ipykernel>=6.0.0
