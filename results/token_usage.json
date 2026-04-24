@@ -1,0 +1,50 @@
+{
+  "groq": {
+    "entries": [
+      {
+        "ts": "2026-04-24T15:53:08",
+        "match_id": 93411,
+        "call": "analyze",
+        "model": "meta-llama/llama-4-scout-17b-16e-instruct",
+        "prompt_tokens": 3939,
+        "completion_tokens": 483,
+        "total_tokens": 4422
+      },
+      {
+        "ts": "2026-04-24T15:53:09",
+        "match_id": 93411,
+        "call": "score",
+        "model": "meta-llama/llama-4-scout-17b-16e-instruct",
+        "prompt_tokens": 770,
+        "completion_tokens": 46,
+        "total_tokens": 816
+      },
+      {
+        "ts": "2026-04-24T15:53:19",
+        "match_id": 93420,
+        "call": "analyze",
+        "model": "meta-llama/llama-4-scout-17b-16e-instruct",
+        "prompt_tokens": 4037,
+        "completion_tokens": 687,
+        "total_tokens": 4724
+      },
+      {
+        "ts": "2026-04-24T15:53:21",
+        "match_id": 93420,
+        "call": "score",
+        "model": "meta-llama/llama-4-scout-17b-16e-instruct",
+        "prompt_tokens": 1019,
+        "completion_tokens": 83,
+        "total_tokens": 1102
+      }
+    ]
+  },
+  "claude_code": {
+    "total_tokens": 0,
+    "notes": "À renseigner manuellement depuis la console Anthropic."
+  },
+  "claude_design": {
+    "total_tokens": 0,
+    "notes": "À renseigner manuellement depuis la console Anthropic."
+  }
+}

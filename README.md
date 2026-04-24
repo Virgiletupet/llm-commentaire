@@ -1,86 +1,92 @@
 # LLM Commentaire — Analyse de matchs de Premier League
 
-Pipeline d'analyse de commentaires de matchs de football (English Premier League) par LLM : extraction de faits, résumé, scoring et affichage.
+Pipeline qui prend les commentaires minute-par-minute d'un match de Premier League, les fait analyser par un LLM (Groq — Llama 3.3 70B, gratuit), puis produit :
+
+- Un **résumé** du match en français
+- L'**extraction structurée** des faits (buts, cartons, substitutions, moments clés) en JSON
+- Une **note sur 10** (qualité/intensité du match) calculée par deux méthodes (LLM + règles)
 
 ## Dataset
 
-[English Premier League - Match Commentary](https://www.kaggle.com/datasets/pranavkarnani/english-premier-league-match-commentary) (Kaggle — pranavkarnani).
+[English Premier League — Match Commentary](https://www.kaggle.com/datasets/pranavkarnani/english-premier-league-match-commentary) (saison 2023-2024, 303 matchs).
 
-Commentaires minute-par-minute de matchs de Premier League, idéal pour tester des tâches de résumé, d'extraction d'événements (buts, cartons, substitutions) et de scoring narratif.
+Téléchargé automatiquement via `kagglehub` (dataset public, pas de token Kaggle requis).
 
-### Téléchargement
+## Installation
 
 ```bash
-# Via l'API Kaggle (nécessite un token ~/.kaggle/kaggle.json)
-pip install kaggle
-kaggle datasets download -d pranavkarnani/english-premier-league-match-commentary -p data/raw/ --unzip
+# 1. Cloner le repo
+git clone https://github.com/Virgiletupet/llm-commentaire.git
+cd llm-commentaire
+
+# 2. Créer un environnement Python virtuel
+python -m venv .venv
+
+# Windows :
+.venv\Scripts\activate
+# Mac/Linux :
+source .venv/bin/activate
+
+# 3. Installer les dépendances
+pip install -r requirements.txt
+
+# 4. Récupérer une clé Groq gratuite
+# https://console.groq.com/keys (login Google/GitHub, sans CB)
+
+# 5. Configurer la clé
+cp .env.example .env
+# Puis éditer .env et coller la clé
 ```
 
-Alternative : téléchargement manuel du ZIP depuis la page Kaggle puis extraction dans `data/raw/`.
+## Utilisation
 
-## Pipeline
+### Interface graphique (Streamlit)
 
+```bash
+streamlit run app.py
 ```
-data/raw/*.csv
-      │
-      ▼
-pipeline.load_data       → DataFrame des commentaires
-      │
-      ▼
-pipeline.preprocess      → texte chronologique par match
-      │
-      ▼
-llm.analyze_match        → JSON structuré {résumé, buts, cartons, subs, moments clés}
-      │
-      ├── llm.score_match          → note LLM /10 + justification
-      └── scoring.compute          → note déterministe /10 (règles)
-      │
-      ▼
-display.print_match_report   + export JSON
+
+Ouvre [http://localhost:8501](http://localhost:8501) — interface éditoriale avec deux vues :
+
+- **Corpus** : KPIs, histogramme des notes LLM, grille de matchs filtrable par équipe et note minimale.
+- **Fiche match** (clic sur une carte) : score, timeline d'évolution, stats tug-of-war (possession, tirs, corners, fautes), résumé LLM + MOTM, tableau des buteurs avec icônes par type, cartons / substitutions / moments clés, jauges comparées (note LLM vs règles).
+
+Toggle clair/sombre dans la sidebar. Dataset de 9 matchs de démo fourni dans `results/matches.json` — le design suit le handoff fourni dans `design_handoff_llm_commentaire/`.
+
+### CLI (analyse d'un match via LLM)
+
+```bash
+# Analyser un match précis
+python -m src.main --match-id 93323
+
+# Avec note déterministe en plus et export JSON
+python -m src.main --match-id 93323 --rule-based --out results/match_93323.json
 ```
 
 ## Structure
 
 ```
-.
-├── data/raw/              # CSV Kaggle (ignoré par git)
-├── src/
-│   ├── pipeline/          # load_data.py, preprocess.py
-│   ├── llm/               # client.py, prompts.py, analyze.py
-│   ├── scoring/           # compute.py (scoring déterministe)
-│   ├── display/           # show.py
-│   └── main.py            # CLI
-├── notebooks/             # Exploration
-├── tests/
-├── .env.example           # Template variables d'environnement
-└── requirements.txt
-```
-
-## Installation
-
-```bash
-python -m venv .venv
-# Windows :
-.venv\Scripts\activate
-# Unix :
-source .venv/bin/activate
-
-pip install -r requirements.txt
-
-cp .env.example .env
-# Éditer .env et y coller la clé ANTHROPIC_API_KEY
-```
-
-## Utilisation
-
-```bash
-python -m src.main --match-id <ID> --rule-based --out results/match_<ID>.json
-```
-
-## Tests
-
-```bash
-pytest tests/
+app.py                    # point d'entrée Streamlit
+src/
+  load_data.py            # télécharger + charger dataset Kaggle
+  analyze.py              # appel LLM Groq
+  scoring.py              # note déterministe
+  main.py                 # CLI d'analyse
+  storage.py              # read/write results/matches.json
+  ui/
+    theme.py              # palettes light/dark + CSS
+    crests.py             # blasons SVG des clubs
+    icons.py              # icônes SVG
+    charts.py             # timeline, histogram, gauges, stat bars
+    overview.py           # vue corpus
+    detail.py             # fiche match
+results/
+  matches.json            # stockage des analyses (9 matchs de démo inclus)
+notebooks/
+  01_explore.ipynb
+design_handoff_llm_commentaire/  # référence design (React/HTML)
+prompts/
+  ui-design.md            # prompt qui a produit le handoff
 ```
 
 ## Contributeurs

@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LLM Commentaire — Premier League 2023/24</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    background: #F4EFE4;
+    color: #17140D;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  button { font-family: inherit; }
+  ::selection { background: rgba(181, 121, 26, 0.25); }
+</style>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" src="data.jsx"></script>
+<script type="text/babel" src="ui.jsx"></script>
+<script type="text/babel" src="crests.jsx"></script>
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+<script type="text/babel" src="evolution.jsx"></script>
+<script type="text/babel" src="overview.jsx"></script>
+<script type="text/babel" src="detail.jsx"></script>
+
+<script type="text/babel">
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "dark": false,
+  "accent": "crimson-teal",
+  "density": "regular",
+  "showRuleBreakdown": true
+}/*EDITMODE-END*/;
+
+const ACCENT_PRESETS = {
+  "crimson-teal":  { home: "#B91B3D", away: "#0B7285", homeDark: "#E04E6E", awayDark: "#3FA2BC" },
+  "amber-indigo":  { home: "#B5791A", away: "#3C4A89", homeDark: "#D9A14B", awayDark: "#8795D9" },
+  "forest-wine":   { home: "#7A1F2B", away: "#355E3B", homeDark: "#C86464", awayDark: "#7FA66A" },
+  "ink-only":      { home: "#17140D", away: "#7A7465", homeDark: "#F4EFE4", awayDark: "#8A8473" },
+};
+
+function App() {
+  const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const [view, setView] = React.useState("overview");
+  const [selected, setSelected] = React.useState(null);
+
+  const baseTheme = t.dark ? { ...DARK } : { ...PALETTE };
+  const accent = ACCENT_PRESETS[t.accent] || ACCENT_PRESETS["crimson-teal"];
+  let theme = {
+    ...baseTheme,
+    home: t.dark ? accent.homeDark : accent.home,
+    away: t.dark ? accent.awayDark : accent.away,
+  };
+
+  const match = selected != null ? MATCHES.find(m => m.match_id === selected) : null;
+
+  // ─── Winner-themed palette on detail view ──────────────────
+  // Tints paper/surface/accents with the winning club's primary color.
+  // On a draw, blends the two club colors.
+  if (view === "detail" && match) {
+    const homeStyle = CLUB_STYLES[match.teams_short.home];
+    const awayStyle = CLUB_STYLES[match.teams_short.away];
+    const hC = homeStyle ? homeStyle.primary : theme.home;
+    const aC = awayStyle ? awayStyle.primary : theme.away;
+    const h = match.final_score.home, a = match.final_score.away;
+    const draw = h === a;
+    const winCol = draw ? null : (h > a ? hC : aC);
+
+    const mix = (col, pct, base) =>
+      `color-mix(in srgb, ${col} ${pct}%, ${base})`;
+
+    if (draw) {
+      // Blend both
+      const blend = `color-mix(in srgb, ${hC} 50%, ${aC})`;
+      theme = {
+        ...theme,
+        paper: mix(blend, t.dark ? 10 : 6, baseTheme.paper),
+        paperAlt: mix(blend, t.dark ? 14 : 10, baseTheme.paperAlt),
+        surface: mix(blend, t.dark ? 8 : 4, baseTheme.surface),
+        line: mix(blend, 20, baseTheme.line),
+        home: hC,
+        away: aC,
+        winnerTint: blend,
+      };
+    } else {
+      theme = {
+        ...theme,
+        paper: mix(winCol, t.dark ? 12 : 7, baseTheme.paper),
+        paperAlt: mix(winCol, t.dark ? 16 : 12, baseTheme.paperAlt),
+        surface: mix(winCol, t.dark ? 9 : 5, baseTheme.surface),
+        line: mix(winCol, 24, baseTheme.line),
+        home: hC,
+        away: aC,
+        winnerTint: winCol,
+      };
+    }
+  }
+
+  React.useEffect(() => {
+    document.body.style.background = theme.paper;
+    document.body.style.color = theme.ink;
+    document.body.style.transition = "background 500ms ease, color 500ms ease";
+  }, [theme.paper, theme.ink]);
+
+  const maxWidth = t.density === "compact" ? 1100 : t.density === "comfy" ? 1400 : 1240;
+  const pagePad = t.density === "compact" ? "28px 32px 80px" : t.density === "comfy" ? "44px 56px 120px" : "36px 44px 96px";
+
+  return (
+    <div style={{
+      minHeight: "100vh",
+      background: theme.paper,
+      color: theme.ink,
+      transition: "background 500ms ease",
+    }}>
+      {/* Top bar */}
+      <header style={{
+        position: "sticky", top: 0, zIndex: 10,
+        background: `color-mix(in srgb, ${theme.paper} 92%, transparent)`,
+        backdropFilter: "blur(14px)",
+        WebkitBackdropFilter: "blur(14px)",
+        borderBottom: `1px solid ${theme.line}`,
+      }}>
+        <div style={{
+          maxWidth, margin: "0 auto",
+          padding: "14px 44px",
+          display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16,
+        }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            <div style={{
+              width: 28, height: 28, borderRadius: 7,
+              background: theme.ink, color: theme.paper,
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontFamily: "'Instrument Serif', Georgia, serif",
+              fontSize: 18, fontStyle: "italic",
+            }}>L</div>
+            <div style={{ display: "flex", flexDirection: "column", lineHeight: 1.1 }}>
+              <div style={{
+                fontSize: 13, fontWeight: 600, letterSpacing: "0.01em", color: theme.ink,
+              }}>LLM Commentaire</div>
+              <div style={{
+                fontSize: 10, color: theme.muted,
+                letterSpacing: "0.18em", textTransform: "uppercase",
+                fontFamily: "'IBM Plex Mono', monospace",
+              }}>Premier League · 23/24</div>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <div style={{
+              display: "inline-flex", padding: 3,
+              borderRadius: 999, background: theme.paperAlt,
+              border: `1px solid ${theme.line}`,
+            }}>
+              {["overview", "detail"].map((v) => (
+                <button key={v}
+                  onClick={() => { if (v === "detail" && selected == null) setSelected(MATCHES[0].match_id); setView(v); }}
+                  style={{
+                    border: "none", borderRadius: 999,
+                    padding: "6px 14px", cursor: "pointer",
+                    fontSize: 11, letterSpacing: "0.06em", textTransform: "uppercase",
+                    background: view === v ? theme.ink : "transparent",
+                    color: view === v ? theme.paper : theme.inkSoft,
+                    fontFamily: "'IBM Plex Mono', monospace",
+                    transition: "all 180ms",
+                  }}>
+                  {v === "overview" ? "Corpus" : "Fiche"}
+                </button>
+              ))}
+            </div>
+            <button
+              onClick={() => setTweak("dark", !t.dark)}
+              style={{
+                width: 32, height: 32, borderRadius: 8,
+                border: `1px solid ${theme.line}`, background: "transparent",
+                color: theme.inkSoft, cursor: "pointer",
+                display: "inline-flex", alignItems: "center", justifyContent: "center",
+              }}
+              title={t.dark ? "Mode clair" : "Mode sombre"}
+            >
+              {t.dark ? <Icon.sun /> : <Icon.moon />}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main style={{ maxWidth, margin: "0 auto", padding: pagePad }}>
+        {view === "overview" && (
+          <OverviewPage
+            matches={MATCHES}
+            onOpenMatch={(id) => { setSelected(id); setView("detail"); }}
+            theme={theme}
+          />
+        )}
+        {view === "detail" && match && (
+          <DetailPage
+            match={match}
+            onBack={() => setView("overview")}
+            theme={theme}
+          />
+        )}
+      </main>
+
+      {/* Footer */}
+      <footer style={{
+        maxWidth, margin: "0 auto", padding: "24px 44px 40px",
+        borderTop: `1px solid ${theme.line}`,
+        display: "flex", justifyContent: "space-between", alignItems: "center",
+        fontSize: 10, color: theme.muted,
+        fontFamily: "'IBM Plex Mono', monospace", letterSpacing: "0.1em", textTransform: "uppercase",
+      }}>
+        <div>Mockup · design preview · non-production</div>
+        <div>v0.1 — corpus 5 matchs</div>
+      </footer>
+
+      <TweaksPanel>
+        <TweakSection label="Apparence" />
+        <TweakToggle label="Mode sombre" value={t.dark} onChange={(v) => setTweak("dark", v)} />
+        <TweakSelect label="Palette accents" value={t.accent}
+          options={[
+            { value: "crimson-teal", label: "Crimson · Teal" },
+            { value: "amber-indigo", label: "Ambre · Indigo" },
+            { value: "forest-wine",  label: "Forêt · Vin" },
+            { value: "ink-only",     label: "Encre uniquement" },
+          ]}
+          onChange={(v) => setTweak("accent", v)} />
+        <TweakRadio label="Densité" value={t.density}
+          options={["compact", "regular", "comfy"]}
+          onChange={(v) => setTweak("density", v)} />
+        <TweakSection label="Contenu" />
+        <TweakToggle label="Détail note règles" value={t.showRuleBreakdown}
+          onChange={(v) => setTweak("showRuleBreakdown", v)} />
+      </TweaksPanel>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>

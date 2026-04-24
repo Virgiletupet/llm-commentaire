@@ -1,11 +1,21 @@
-anthropic>=0.40.0
+# LLM (gratuit, https://console.groq.com/)
+groq>=0.13.0
+
+# Manipulation de données
 pandas>=2.0.0
+
+# Téléchargement dataset Kaggle (public, sans token)
+kagglehub>=0.3.0
+
+# Lecture du fichier .env
 python-dotenv>=1.0.0
-pydantic>=2.0.0
 
-# Téléchargement dataset Kaggle
-kaggle>=1.6.0
-
-# Dev / exploration
+# Exploration interactive
 jupyter>=1.0.0
 ipykernel>=6.0.0
+
+# Tests
+pytest>=7.0.0
+
+# Interface graphique
+streamlit>=1.35.0
